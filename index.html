@@ -1,30 +1,74 @@
-
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Running Session Assistant</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-      body {
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-      }
-    </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "react": "https://aistudiocdn.com/react@^19.2.0"
-  }
-}
-</script>
-<link rel="stylesheet" href="/index.css">
+<html>
+<head>
+    <title>Mon App Gemini</title>
 </head>
-  <body class="bg-gray-900 text-white">
-    <div id="root"></div>
-    <script type="module" src="/index.tsx"></script>
-  </body>
+<body>
+
+    <h1>Mon assistant d'entraînement</h1>
+    <input type="file" id="imageInput" accept="image/*">
+    <button onclick="envoyerImage()">Analyser</button>
+    <p id="resultat"></p>
+
+    <script>
+const API_KEY = "TA_CLE_API";
+const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro-vision:generateContent?key=" + API_KEY;
+
+async function envoyerImage() {
+    const input = document.getElementById('imageInput');
+    const file = input.files[0];
+
+    if (!file) {
+        alert("Veuillez sélectionner une image.");
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+        const base64Image = e.target.result.split(',')[1];
+        const resultatElement = document.getElementById('resultat');
+        resultatElement.innerText = "Analyse en cours...";
+
+        const requestBody = {
+            "contents": [{
+                "parts": [{
+                    "text": "Décris cette image en détail."
+                }, {
+                    "inlineData": {
+                        "mimeType": file.type,
+                        "data": base64Image
+                    }
+                }]
+            }]
+        };
+
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(requestBody)
+            });
+
+            const data = await response.json();
+            console.log(data); // Affiche la réponse complète dans la console du navigateur
+            
+            // Extrait le texte de la réponse et l'affiche
+            if (data.candidates && data.candidates.length > 0) {
+                resultatElement.innerText = data.candidates[0].content.parts[0].text;
+            } else {
+                resultatElement.innerText = "Erreur : La réponse de l'API est vide.";
+            }
+
+        } catch (error) {
+            console.error("Erreur lors de l'appel à l'API:", error);
+            resultatElement.innerText = "Une erreur est survenue lors de l'analyse.";
+        }
+    };
+    reader.readAsDataURL(file);
+}
+    </script>
+
+</body>
 </html>
